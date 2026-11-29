@@ -49,8 +49,20 @@
 <main>
   <div class="safety" id="safety" role="note"></div>
 
+  <div class="card noprint" id="start">
+    <h2>Getting started: five steps</h2>
+    <ol>
+      <li><strong>Use a computer if you can.</strong> The labs also open on a tablet or phone, but copying and pasting is easier on a computer. No coding and no installation are needed.</li>
+      <li><strong>Choose your role</strong> in the box below. Every lab then changes its task to suit that role, and you can switch at any time.</li>
+      <li><strong>Pick a lab</strong> from the list (one per chapter of the book) and read its aim.</li>
+      <li><strong>Copy the request and paste it into an AI tool.</strong> Press <strong>Copy the request</strong>, then press the button for an AI tool your organisation allows (for example Microsoft Copilot, which many NHS organisations use). Sign in to that tool if it asks, with your work account where your organisation requires it. Click in its message box, paste with <strong>Ctrl + V</strong> (<strong>Cmd + V</strong> on a Mac) and press <strong>Enter</strong>.</li>
+      <li><strong>Check the answer yourself and reflect.</strong> Tick the checklist, write your notes and press <strong>Mark as completed</strong>. Your notes stay only in this browser, so use <strong>Print this lab</strong> (or print to PDF) to keep a copy.</li>
+    </ol>
+    <p class="hint"><strong>If something goes wrong:</strong> if the copy button does not work, select the request text with your mouse and press Ctrl + C (Cmd + C on a Mac). If the AI tool does not open, allow pop-ups for this page or open the tool in a new tab yourself. Never type real patient details into an AI tool unless your organisation has approved that tool for that purpose.</p>
+  </div>
+
   <div class="card noprint">
-    <label for="role">1. Choose your role</label><br>
+    <label for="role">Step 2. Choose your role</label><br>
     <select id="role"></select>
     <p class="hint">Every lab changes its task to suit the role you choose. You can switch at any time.</p>
   </div>
@@ -93,8 +105,8 @@
   }
 
   function showList() {
-    var box = $("list"); box.innerHTML = ""; box.hidden = false; $("lab").hidden = true;
-    box.appendChild(el("h2", null, "2. Pick a lab"));
+    var box = $("list"); box.innerHTML = ""; box.hidden = false; $("lab").hidden = true; $("start").hidden = false;
+    box.appendChild(el("h2", null, "Step 3. Pick a lab"));
     var part = null, grid = null;
     LABS.forEach(function (lab) {
       if (lab.part !== part) { part = lab.part; box.appendChild(el("div", "part", part)); grid = el("div", "grid"); box.appendChild(grid); }
@@ -109,7 +121,7 @@
   }
 
   function showLab(lab) {
-    var box = $("lab"); box.innerHTML = ""; box.hidden = false; $("list").hidden = true;
+    var box = $("lab"); box.innerHTML = ""; box.hidden = false; $("list").hidden = true; $("start").hidden = true;
     var card = el("div", "card");
     var back = el("button", "ghost noprint", "← All labs"); back.addEventListener("click", function () { location.hash = ""; });
     card.appendChild(back);
@@ -128,12 +140,13 @@
       function fallback() { var t = document.createElement("textarea"); t.value = prompt; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) {} document.body.removeChild(t); }
     });
     card.appendChild(copy);
+    card.appendChild(el("p", "hint", "If the button does not work, select the text above with your mouse and press Ctrl + C (Cmd + C on a Mac)."));
 
     card.appendChild(el("h3", null, "Step 2. Paste it into an AI tool your organisation allows"));
     var row = el("div", "noprint");
     CFG.platforms.forEach(function (p) { var a = el("a", "btn ghost", "Open " + p.name); a.href = p.url; a.target = "_blank"; a.rel = "noopener"; if (p.note) a.title = p.note; row.appendChild(a); });
     card.appendChild(row);
-    card.appendChild(el("p", "hint", "Try the same request in two tools and compare the answers if you can."));
+    card.appendChild(el("p", "hint", "Sign in to the tool if it asks, click in its message box, paste with Ctrl + V (Cmd + V on a Mac) and press Enter. Try the same request in two tools and compare the answers if you can."));
 
     card.appendChild(el("h3", null, "Step 3. Check the answer yourself"));
     var ul = el("ul", "check");
