@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Healthcare AI Labs</title>
+<style>
+  :root { --ink:#14263a; --soft:#44566a; --bg:#f6f9fa; --card:#ffffff; --line:#d5e0e6; --teal:#0f7c80; --teal-d:#0a5c5f; --amber:#fbe7c3; --amber-d:#7a4d00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; font-size:18px; line-height:1.55; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:28px 20px; }
+  header .wrap, main { max-width:1040px; margin:0 auto; }
+  header h1 { margin:0 0 6px; font-size:30px; }
+  header p { margin:0; color:#c9d8e3; }
+  main { padding:20px; }
+  .safety { background:var(--amber); color:var(--amber-d); border-radius:10px; padding:14px 18px; margin:0 0 20px; font-weight:600; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin:0 0 18px; }
+  h2 { font-size:24px; margin:0 0 10px; }
+  h3 { font-size:20px; margin:22px 0 8px; color:var(--teal-d); }
+  label { font-weight:600; }
+  select, textarea { font:inherit; color:inherit; border:1px solid #9fb1bf; border-radius:8px; padding:10px; width:100%; background:#fff; }
+  select { max-width:460px; }
+  button, a.btn { font:inherit; font-weight:600; cursor:pointer; border-radius:8px; padding:10px 16px; border:2px solid var(--teal); background:var(--teal); color:#fff; text-decoration:none; display:inline-block; margin:4px 8px 4px 0; }
+  button.ghost, a.btn.ghost { background:#fff; color:var(--teal-d); }
+  button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible { outline:3px solid #f0a500; outline-offset:2px; }
+  .part { font-size:15px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--soft); margin:24px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .tile { text-align:left; background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:16px; margin:0; width:100%; font-weight:400; }
+  .tile:hover { border-color:var(--teal); }
+  .tile .num { font-weight:700; color:var(--teal-d); }
+  .tile .t { display:block; font-weight:700; font-size:19px; margin:2px 0 4px; }
+  .tile .c { display:block; color:var(--soft); font-size:16px; }
+  .tile .done { float:right; font-size:14px; font-weight:700; color:#1d7a46; }
+  pre { white-space:pre-wrap; word-wrap:break-word; font-family:Consolas, "Courier New", monospace; font-size:16px; background:#f1f5f7; border:1px solid var(--line); border-radius:10px; padding:14px; margin:8px 0; }
+  ul.check { list-style:none; padding:0; margin:0; }
+  ul.check li { margin:8px 0; }
+  ul.check input { width:20px; height:20px; vertical-align:middle; margin-right:10px; }
+  .meta { color:var(--soft); }
+  .hint { color:var(--soft); font-size:16px; }
+  footer { max-width:1040px; margin:0 auto; padding:10px 20px 40px; color:var(--soft); font-size:15px; }
+  @media print { header, .noprint, footer { display:none; } body { background:#fff; } .card { border:none; padding:0; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Healthcare AI Labs</h1>
+  <p id="sub"></p>
+</div></header>
+<main>
+  <div class="safety" id="safety" role="note"></div>
+
+  <div class="card noprint">
+    <label for="role">1. Choose your role</label><br>
+    <select id="role"></select>
+    <p class="hint">Every lab changes its task to suit the role you choose. You can switch at any time.</p>
+  </div>
+
+  <section id="list"></section>
+  <section id="lab" hidden></section>
+</main>
+<footer>
+  Companion labs for the book named above. The labs need no coding. Each one gives you a ready-made request to paste into an AI tool your organisation allows, then asks you to check the answer yourself. Your notes are kept only in this browser.
+</footer>
+
+<script src="config.js"></script>
+<script src="labs.js"></script>
+<script>
+(function () {
+  var CFG = window.LAB_CONFIG, LABS = window.LABS;
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem("hal:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem("hal:" + k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  $("sub").textContent = "One hands-on lab for each chapter of " + CFG.bookTitle;
+  $("safety").textContent = CFG.safety;
+
+  var roleSel = $("role");
+  CFG.roles.forEach(function (r) { var o = el("option", null, r.name); o.value = r.id; roleSel.appendChild(o); });
+  roleSel.value = store.get("role", CFG.roles[0].id);
+  if (!roleSel.value) roleSel.value = CFG.roles[0].id;
+  var role = function () { return CFG.roles.filter(function (r) { return r.id === roleSel.value; })[0] || CFG.roles[0]; };
+  roleSel.addEventListener("change", function () { store.set("role", roleSel.value); route(); });
+
+  function buildPrompt(lab) {
+    var r = role(), parts = [r.lens, "", lab.prompt];
+    if (lab.angles && lab.angles[r.id]) parts.push("", lab.angles[r.id]);
+    if (lab.material) parts.push("", "-----", lab.material);
+    parts.push("", "Use plain language. All details here are invented for training.");
+    return parts.join("\n");
+  }
+
+  function showList() {
+    var box = $("list"); box.innerHTML = ""; box.hidden = false; $("lab").hidden = true;
+    box.appendChild(el("h2", null, "2. Pick a lab"));
+    var part = null, grid = null;
+    LABS.forEach(function (lab) {
+      if (lab.part !== part) { part = lab.part; box.appendChild(el("div", "part", part)); grid = el("div", "grid"); box.appendChild(grid); }
+      var b = el("button", "tile");
+      if (store.get("done:" + lab.n, false)) b.appendChild(el("span", "done", "Completed"));
+      b.appendChild(el("span", "num", "Lab " + lab.n + " · " + lab.time));
+      b.appendChild(el("span", "t", lab.title));
+      b.appendChild(el("span", "c", "Chapter " + lab.n + ": " + lab.chapter));
+      b.addEventListener("click", function () { location.hash = "lab-" + lab.n; });
+      grid.appendChild(b);
+    });
+  }
+
+  function showLab(lab) {
+    var box = $("lab"); box.innerHTML = ""; box.hidden = false; $("list").hidden = true;
+    var card = el("div", "card");
+    var back = el("button", "ghost noprint", "← All labs"); back.addEventListener("click", function () { location.hash = ""; });
+    card.appendChild(back);
+    card.appendChild(el("p", "meta", lab.part + " · Chapter " + lab.n + ": " + lab.chapter));
+    card.appendChild(el("h2", null, "Lab " + lab.n + ": " + lab.title));
+    card.appendChild(el("p", null, lab.aim));
+    card.appendChild(el("p", "meta", "Time: about " + lab.time + " · Your role: " + role().name));
+
+    card.appendChild(el("h3", null, "Step 1. Copy this request"));
+    var prompt = buildPrompt(lab);
+    card.appendChild(el("pre", null, prompt));
+    var copy = el("button", "noprint", "Copy the request");
+    copy.addEventListener("click", function () {
+      var ok = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy the request"; }, 1800); };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(prompt).then(ok, fallback); } else { fallback(); }
+      function fallback() { var t = document.createElement("textarea"); t.value = prompt; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok(); } catch (e) {} document.body.removeChild(t); }
+    });
+    card.appendChild(copy);
+
+    card.appendChild(el("h3", null, "Step 2. Paste it into an AI tool your organisation allows"));
+    var row = el("div", "noprint");
+    CFG.platforms.forEach(function (p) { var a = el("a", "btn ghost", "Open " + p.name); a.href = p.url; a.target = "_blank"; a.rel = "noopener"; if (p.note) a.title = p.note; row.appendChild(a); });
+    card.appendChild(row);
+    card.appendChild(el("p", "hint", "Try the same request in two tools and compare the answers if you can."));
+
+    card.appendChild(el("h3", null, "Step 3. Check the answer yourself"));
+    var ul = el("ul", "check");
+    lab.check.forEach(function (c, i) {
+      var li = el("li"), id = "c" + lab.n + "_" + i, cb = el("input"); cb.type = "checkbox"; cb.id = id;
+      cb.checked = store.get(id, false); cb.addEventListener("change", function () { store.set(id, cb.checked); });
+      var lb = el("label", null, c); lb.htmlFor = id; lb.style.fontWeight = "400";
+      li.appendChild(cb); li.appendChild(lb); ul.appendChild(li);
+    });
+    card.appendChild(ul);
+
+    card.appendChild(el("h3", null, "Step 4. Reflect"));
+    lab.reflect.forEach(function (q) { card.appendChild(el("p", null, "• " + q)); });
+    var ta = el("textarea"); ta.rows = 5; ta.setAttribute("aria-label", "Your notes for this lab"); ta.placeholder = "Your notes (saved in this browser only)";
+    ta.value = store.get("notes:" + lab.n, ""); ta.addEventListener("input", function () { store.set("notes:" + lab.n, ta.value); });
+    card.appendChild(ta);
+
+    var foot = el("div", "noprint"); foot.style.marginTop = "14px";
+    var done = el("button", null, store.get("done:" + lab.n, false) ? "Marked as completed" : "Mark as completed");
+    done.addEventListener("click", function () { store.set("done:" + lab.n, true); done.textContent = "Marked as completed"; });
+    var pr = el("button", "ghost", "Print this lab"); pr.addEventListener("click", function () { window.print(); });
+    foot.appendChild(done); foot.appendChild(pr);
+    if (lab.n < LABS.length) { var nx = el("button", "ghost", "Next lab →"); nx.addEventListener("click", function () { location.hash = "lab-" + (lab.n + 1); }); foot.appendChild(nx); }
+    card.appendChild(foot);
+    box.appendChild(card);
+    window.scrollTo(0, 0);
+  }
+
+  function route() {
+    var m = /^#lab-(\d+)$/.exec(location.hash), lab = m && LABS.filter(function (l) { return l.n === +m[1]; })[0];
+    if (lab) showLab(lab); else showList();
+  }
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>
